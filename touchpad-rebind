@@ -1,0 +1,22 @@
+#!/bin/sh
+# Rebind the FTCS1000 I2C-HID touchpad after resume.
+# Works around GNOME/mutter swallowing clicks when libinput's button-debounce
+# timer on the touchpad's "Mouse" node fires late during resume, leaving the
+# seat button count stuck. Rebinding re-creates the input devices fresh.
+# Called by systemd-sleep with: $1 = pre|post, $2 = suspend|hibernate|hybrid-sleep|suspend-then-hibernate
+
+DEV=i2c-FTCS1000:00
+DRV=/sys/bus/i2c/drivers/i2c_hid_acpi
+
+[ "$1" = "post" ] || exit 0
+[ -e "$DRV/$DEV" ] || exit 0
+
+(
+    sleep 2
+    echo "$DEV" > "$DRV/unbind"
+    sleep 1
+    echo "$DEV" > "$DRV/bind"
+    logger -t touchpad-rebind "rebound $DEV after resume ($2)"
+) &
+
+exit 0
